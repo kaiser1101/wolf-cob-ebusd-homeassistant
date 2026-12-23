@@ -1,0 +1,33 @@
+# Ablage: /config/packages/brenner_gesendet.yaml
+# Flamme, 2. Stufe und Heizkreispumpe aus den automatischen Sendungen des Kessels
+# aktion: Bit 3 (8) = Flamme, Bit 5 (32) = Ventil 2 / 2. Stufe, Bit 6 (64) = Heizkreispumpe
+template:
+  - triggers:
+      - trigger: mqtt
+        topic: ebusd/heating/betriebsdaten_status
+        id: sendung
+      - trigger: mqtt
+        topic: ebusd/heating/x_status_370_roh
+        id: abfrage
+    binary_sensor:
+      - name: Brenner Flamme genau
+        unique_id: brenner_flamme_genau
+        device_class: running
+        state: >-
+          {% if trigger.id == 'sendung' %}
+            {{ trigger.payload_json['aktion']['value'] | int(0) | bitwise_and(8) > 0 }}
+          {% else %}
+            {{ trigger.payload_json['value']['value'] | int(0) | bitwise_and(8) > 0 }}
+          {% endif %}
+  - triggers:
+      - trigger: mqtt
+        topic: ebusd/heating/betriebsdaten_status
+    binary_sensor:
+      - name: Brenner Stufe 2
+        unique_id: brenner_stufe_2
+        device_class: running
+        state: "{{ trigger.payload_json['aktion']['value'] | int(0) | bitwise_and(32) > 0 }}"
+      - name: Heizkreispumpe gesendet
+        unique_id: heizkreispumpe_gesendet
+        device_class: running
+        state: "{{ trigger.payload_json['aktion']['value'] | int(0) | bitwise_and(64) > 0 }}"

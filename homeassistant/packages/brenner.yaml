@@ -1,0 +1,82 @@
+# Brenner-Auswertung (nur lesen, schreibt nichts an die Anlage)
+# Ablage: /config/packages/brenner.yaml
+# Flamme und Stufe 2 kommen aus brenner_gesendet.yaml (automatische Sendungen des Kessels)
+
+# Literwerte sind Schaetzungen. Dauerhaft aendern: hier bei "initial",
+# denn Aenderungen in der Oberflaeche gelten nur bis zum naechsten Neustart.
+input_number:
+  brenner_liter_pro_stunde:
+    name: Brenner Liter pro Stunde Stufe 1 (Schätzwert)
+    min: 0.5
+    max: 3
+    step: 0.05
+    mode: box
+    initial: 1.45
+    unit_of_measurement: L/h
+  brenner_liter_pro_stunde_stufe_2:
+    name: Brenner Liter pro Stunde Stufe 2 (Schätzwert)
+    min: 0.5
+    max: 5
+    step: 0.05
+    mode: box
+    initial: 2.1
+    unit_of_measurement: L/h
+
+template:
+  - binary_sensor:
+      - name: Brenner Flamme
+        unique_id: brenner_flamme
+        device_class: running
+        availability: "{{ states('binary_sensor.brenner_flamme_genau') in ['on', 'off'] }}"
+        state: "{{ is_state('binary_sensor.brenner_flamme_genau', 'on') }}"
+  - sensor:
+      - name: Brenner Laufzeit pro Start
+        unique_id: brenner_laufzeit_pro_start
+        unit_of_measurement: min
+        state: >
+          {% set s = states('sensor.brenner_starts_heute') | int(0) %}
+          {% set h = states('sensor.brenner_laufzeit_heute') | float(0) %}
+          {{ (h * 60 / s) | round(1) if s > 0 else 0 }}
+      - name: Brenner Starts pro Stunde
+        unique_id: brenner_starts_pro_stunde
+        unit_of_measurement: 1/h
+        state: >
+          {% set s = states('sensor.brenner_starts_heute') | int(0) %}
+          {% set t = (now() - now().replace(hour=0, minute=0, second=0, microsecond=0)).total_seconds() / 3600 %}
+          {{ (s / t) | round(2) if t > 0.25 else 0 }}
+      - name: Ölverbrauch heute geschätzt
+        unique_id: oelverbrauch_heute_geschaetzt
+        unit_of_measurement: L
+        state_class: measurement
+        availability: >
+          {{ is_number(states('sensor.brenner_laufzeit_heute'))
+             and is_number(states('sensor.brenner_laufzeit_stufe_2_heute')) }}
+        state: >
+          {% set gesamt = states('sensor.brenner_laufzeit_heute') | float(0) %}
+          {% set stufe2 = [states('sensor.brenner_laufzeit_stufe_2_heute') | float(0), gesamt] | min %}
+          {% set l1 = states('input_number.brenner_liter_pro_stunde') | float(1.45) %}
+          {% set l2 = states('input_number.brenner_liter_pro_stunde_stufe_2') | float(2.1) %}
+          {{ ((gesamt - stufe2) * l1 + stufe2 * l2) | round(2) }}
+
+sensor:
+  - platform: history_stats
+    name: Brenner Laufzeit heute
+    entity_id: binary_sensor.brenner_flamme
+    state: "on"
+    type: time
+    start: "{{ now().replace(hour=0, minute=0, second=0, microsecond=0) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: Brenner Starts heute
+    entity_id: binary_sensor.brenner_flamme
+    state: "on"
+    type: count
+    start: "{{ now().replace(hour=0, minute=0, second=0, microsecond=0) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: Brenner Laufzeit Stufe 2 heute
+    entity_id: binary_sensor.brenner_stufe_2
+    state: "on"
+    type: time
+    start: "{{ now().replace(hour=0, minute=0, second=0, microsecond=0) }}"
+    end: "{{ now() }}"

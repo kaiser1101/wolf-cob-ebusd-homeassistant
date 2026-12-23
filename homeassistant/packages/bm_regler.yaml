@@ -1,0 +1,132 @@
+# Ablage: /config/packages/bm_regler.yaml 
+template:
+  - number:
+      - name: "Tagtemperatur BM"
+        unique_id: wolf_bm_tagtemperatur
+        state: "{{ states('sensor.heating_ebusd_bm_tagtemperatur') | float(none) }}"
+        availability: "{{ states('sensor.heating_ebusd_bm_tagtemperatur') | is_number }}"
+        min: 16
+        max: 24
+        step: 0.5
+        unit_of_measurement: "°C"
+        set_value:
+          - action: mqtt.publish
+            data:
+              topic: ebusd/bm/tagtemperatur/set
+              payload: "{{ '%.1f' | format(value) }}"
+      - name: "Spartemperatur BM"
+        unique_id: wolf_bm_spartemperatur
+        state: "{{ states('sensor.heating_ebusd_bm_spartemperatur') | float(none) }}"
+        availability: "{{ states('sensor.heating_ebusd_bm_spartemperatur') | is_number }}"
+        min: 12
+        max: 20
+        step: 0.5
+        unit_of_measurement: "°C"
+        set_value:
+          - action: mqtt.publish
+            data:
+              topic: ebusd/bm/spartemperatur/set
+              payload: "{{ '%.1f' | format(value) }}"
+      - name: "Warmwasser Soll BM"
+        unique_id: wolf_bm_warmwasser_soll
+        state: "{{ states('sensor.heating_ebusd_bm_warmwasser_soll_bm') | float(none) }}"
+        availability: "{{ states('sensor.heating_ebusd_bm_warmwasser_soll_bm') | is_number }}"
+        min: 40
+        max: 60
+        step: 1
+        unit_of_measurement: "°C"
+        set_value:
+          - action: mqtt.publish
+            data:
+              topic: ebusd/bm/warmwasser_soll_bm/set
+              payload: "{{ '%.1f' | format(value) }}"
+
+script:
+  bm_heizkurve_minus:
+    alias: BM Heizkurve -
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.heizkurve_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.heizkurve_bm
+      data:
+        value: '{{ [ [ (states(''number.heizkurve_bm'') | float + (-0.05)) | round(2), 1.6 ] | min, 1.0 ] | max }}'
+  bm_heizkurve_plus:
+    alias: BM Heizkurve +
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.heizkurve_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.heizkurve_bm
+      data:
+        value: '{{ [ [ (states(''number.heizkurve_bm'') | float + (0.05)) | round(2), 1.6 ] | min, 1.0 ] | max }}'
+  bm_tagtemperatur_minus:
+    alias: BM Tagtemperatur -
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.tagtemperatur_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.tagtemperatur_bm
+      data:
+        value: '{{ [ [ (states(''number.tagtemperatur_bm'') | float + (-0.5)) | round(2), 24 ] | min, 16 ] | max }}'
+  bm_tagtemperatur_plus:
+    alias: BM Tagtemperatur +
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.tagtemperatur_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.tagtemperatur_bm
+      data:
+        value: '{{ [ [ (states(''number.tagtemperatur_bm'') | float + (0.5)) | round(2), 24 ] | min, 16 ] | max }}'
+  bm_spartemperatur_minus:
+    alias: BM Spartemperatur -
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.spartemperatur_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.spartemperatur_bm
+      data:
+        value: '{{ [ [ (states(''number.spartemperatur_bm'') | float + (-0.5)) | round(2), 20 ] | min, 12 ] | max }}'
+  bm_spartemperatur_plus:
+    alias: BM Spartemperatur +
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.spartemperatur_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.spartemperatur_bm
+      data:
+        value: '{{ [ [ (states(''number.spartemperatur_bm'') | float + (0.5)) | round(2), 20 ] | min, 12 ] | max }}'
+  bm_warmwasser_minus:
+    alias: BM Warmwasser Soll -
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.warmwasser_soll_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.warmwasser_soll_bm
+      data:
+        value: '{{ [ [ (states(''number.warmwasser_soll_bm'') | float + (-1)) | round(2), 60 ] | min, 40 ] | max }}'
+  bm_warmwasser_plus:
+    alias: BM Warmwasser Soll +
+    mode: single
+    sequence:
+    - condition: template
+      value_template: '{{ states(''number.warmwasser_soll_bm'') | is_number }}'
+    - action: number.set_value
+      target:
+        entity_id: number.warmwasser_soll_bm
+      data:
+              value: '{{ [ [ (states(''number.warmwasser_soll_bm'') | float + (1)) | round(2), 60 ] | min, 40 ] | max }}'

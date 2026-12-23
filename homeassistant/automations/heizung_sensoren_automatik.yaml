@@ -1,0 +1,31 @@
+alias: "Heizung: automatische Kesselwerte in bisherige Sensoren"
+description: "Verteilt die mitgehoerten Kesselwerte auf die bisherigen ebusd-Sensoren"
+mode: queued
+max: 20
+triggers:
+  - trigger: mqtt
+    topic: ebusd/heating/betriebsdaten_status
+    id: betriebsdaten
+  - trigger: mqtt
+    topic: ebusd/heating/sollwerte_status
+    id: sollwerte
+actions:
+  - variables:
+      werte: >-
+        {{ {'betriebsdaten': [['speicher', 'speichertemperatur']],
+            'sollwerte': [['kesselsoll', 'kesselsolltemperatur'],
+                          ['speichersoll', 'speichersolltemperatur'],
+                          ['aussen', 'aussentemperatur']]}[trigger.id] }}
+  - repeat:
+      for_each: "{{ werte }}"
+      sequence:
+        - variables:
+            wert: "{{ trigger.payload_json.get(repeat.item[0], {}).get('value') }}"
+        - if:
+            - condition: template
+              value_template: "{{ is_number(wert) }}"
+          then:
+            - action: mqtt.publish
+              data:
+                topic: "ebusd/heating/{{ repeat.item[1] }}"
+                payload: '{"{{ repeat.item[1] }}": {"value": {{ wert }}}}'

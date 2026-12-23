@@ -1,0 +1,55 @@
+# BM (Wolf Bedienmodul) - nur LESEN - Slave-Adresse 35 (Master 30)
+# Format: type,circuit,name,comment,qq,zz,pbsb,id,feldname,part,datentyp,teiler,einheit,feldkommentar
+# Registernummern und Datentypen stammen aus Wolfs Parameterliste (ism7mqtt, Vorlagen BM / DHK_BM).
+# Die Lese-IDs wurden berechnet. Die Werte unten sind an der Anlage per hex-Abfrage bei 35 bestaetigt,
+# ausser spartemperatur und sollwertkorrektur (dort kam beim Test wrong symbol received, Wiederholung offen).
+# Schreibzeile (w) nur fuer die Heizkurve.
+
+r5,bm,tagtemperatur,Tagtemperatur (Raumsoll Heizen),,35,5022,700500,temp,,SIN,10,°C,
+r5,bm,spartemperatur,Spartemperatur (Absenken),,35,5022,580800,temp,,SIN,10,°C,
+r5,bm,heizkurve,Heizkurve,,35,5022,cd0e01,value,,SIN,100,,
+# Schreiben (am BM per hex-Telegramm getestet: Ziel 30, 5023, ID 00+Register, Wert, Suffix 9d010000). Wolf-Bereich 0..3.
+w,bm,heizkurve,Heizkurve,,30,5023,000e01,value,,SIN,100,,,suffix,,HEX:4,=9d010000,,
+# Schreibzeilen Tag/Spar/Warmwasser (neu, einzeln im Terminal testen, bevor Regler genutzt werden)
+w,bm,tagtemperatur,Tagtemperatur,,30,5023,000500,temp,,SIN,10,°C,,suffix,,HEX:4,=9d010000,,
+w,bm,spartemperatur,Spartemperatur,,30,5023,000800,temp,,SIN,10,°C,,suffix,,HEX:4,=9d010000,,
+w,bm,warmwasser_soll_bm,Warmwassersolltemperatur am BM,,30,5023,001300,temp,,SIN,10,°C,,suffix,,HEX:4,=9d010000,,
+r5,bm,raumeinfluss,Raumeinfluss,,35,5022,4e8b02,value,,UIN,,,
+r,bm,wi_so_umschaltung,Winter-/Sommerumschaltung,,35,5022,251601,temp,,SIN,10,°C,
+r,bm,eco_abs,ECO/ABS,,35,5022,791701,temp,,SIN,10,°C,
+r2,bm,raumtemperatur,Raumtemperatur,,35,5022,ec1100,temp,,SIN,10,°C,
+r2,bm,raumsolltemperatur,Raumsolltemperatur,,35,5022,081200,temp,,SIN,10,°C,
+r5,bm,warmwasser_soll_bm,Warmwassersolltemperatur am BM,,35,5022,541300,temp,,SIN,10,°C,
+r5,bm,betriebsart_bm,Betriebsart (Zahl),,35,5022,091201,value,,UIN,,,
+u,bm,sollwertkorrektur,Sollwertkorrektur,30,fe,5023,b0f9fd,value,,SIN,10,,,,,IGN:4,,,
+
+# Weitere BM-Register aus Wolfs Liste - Nachttest, nur LESEN, niedrigste Prioritaet (r9).
+r5,bm,aussentemperatur_gemittelt,Aussentemperatur gemittelt,,35,5022,7e0c0a,temp,,SIN,10,°C,
+r5,bm,aussentemperatur_min,Aussentemperatur min,,35,5022,8ac002,temp,,SIN,10,°C,
+r5,bm,aussentemperatur_max,Aussentemperatur max,,35,5022,eebf02,temp,,SIN,10,°C,
+u,bm,absenkstopp,Absenkstopp,30,fe,5023,b0be02,temp,,SIN,10,°C,,,,IGN:4,,,
+r5,bm,warmwasser_minimaltemperatur,Warmwasserminimaltemperatur,,35,5022,199801,temp,,SIN,10,°C,
+u,bm,raumeinflussfaktor,Raumeinflussfaktor,30,fe,5023,440f01,value,,UIN,,K/K,,,,IGN:4,,,
+r,bm,anpassung_raumfuehler,Anpassung Raumfuehler,,35,5022,050901,value,,SIN,10,K,
+r,bm,korrektur_aussentemperatur,Korrektur Aussentemperatur,,35,5022,2da305,value,,SIN,10,K,
+r,bm,aufheizoptimierung,Aufheizoptimierung,,35,5022,e50301,value,,UIN,,,
+r,bm,max_aufheizzeit,Maximale Aufheizzeit,,35,5022,b11001,value,,UIN,,min,
+r,bm,antilegionellenfunktion,Antilegionellenfunktion,,35,5022,5d0101,value,,UIN,,,
+u,bm,warmwasser_parallelbetrieb,Warmwasser-Parallelbetrieb,30,fe,5023,f42300,value,,UIN,,,,,,IGN:4,,,
+r,bm,wartungsmeldung,Wartungsmeldung,,35,5022,a66a02,value,,UIN,,Wochen,
+
+# Alle weiteren BM-Register mit Lese-ID aus Wolfs Liste (Nachttest, nur lesen)
+r,bm,sprache,Sprache,,35,5022,551301,value,,UIN,,,
+r,bm,tastensperre,Tastensperre,,35,5022,8e6702,value,,UIN,,,
+r,bm,aussenfuehler_gemittelt_berechnungszeitraum,Außenfühler gemittelt Berechnungszeitraum,,35,5022,dd8401,value,,UIN,,Std,
+r,bm,externer_fuehler,Externer Fühler,,35,5022,426902,value,,UIN,,,
+u,bm,raumtemperaturabhaengige_winter_sommerumschaltung,Raumtemperaturabhängige Winter-/Sommerumschaltung,30,fe,5023,3cbd02,value,,UIN,,,,,,IGN:4,,,
+r,bm,winter_sommerzeitumstellung,Winter-/Sommerzeitumstellung,,35,5022,a98801,value,,UIN,,,
+r5,bm,aussentemperatur,Außentemperatur,,35,5022,740c00,value,,SIN,10,°C,
+u,bm,zeitprogramm_warmwasser_von_bm0,Zeitprogramm Warmwasser von BM0,30,fe,5023,581401,value,,UIN,,,,,,IGN:4,,,
+
+# Kessel (Adresse 08): zusaetzliche Register, nur lesen. Statusregister 370/371 roh, Bits liegen alle im unteren Byte.
+# 370: bit1 Wasserdruckschalter, bit3 Flamme, bit4 Eingang E1, bit5 TW-Vorlauf, bit6 TW-Abgas, bit7 Stoerung Kondensatpumpe
+# 371: bit1 Ventil 1, bit2 Ventil 2, bit4 Kesselkreispumpe, bit5 Ladepumpe, bit6 Ausgang A1, bit7 Schichtenladepumpe
+r1,heating,x_status_370_roh,Statusregister 370 (roh),,08,5022,4d7201,value,,UIN,,,
+r1,heating,x_status_371_roh,Statusregister 371 (roh),,08,5022,117301,value,,UIN,,,
